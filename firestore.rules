@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'aleatoriobr20@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUrlOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^/src/assets/images/[a-zA-Z0-9_\\-\\.]+$')
+      );
+    }
+
+    function isValidClassRoomPair(academyClass, room) {
+      return (academyClass == 'SOLAR' && room in ['SA01', 'SB01', 'SC01']) ||
+        (academyClass == 'GLOOM' && room in ['GA02', 'GB02', 'GC02']) ||
+        (academyClass == 'FABBLE' && room in ['FA03', 'FB03', 'FC03']) ||
+        (academyClass == 'MIRELING' && room in ['MA04', 'MB04', 'MC04']);
+    }
+
+    function isValidItinerary(it) {
+      return it is map &&
+        it.keys().hasAll(['mandatory', 'monday', 'tuesday', 'fridayExtra', 'sports']) &&
+        it.keys().hasOnly(['mandatory', 'monday', 'tuesday', 'fridayExtra', 'sports']) &&
+        isBoundedString(it.mandatory, 0, 100) &&
+        isBoundedString(it.monday, 0, 100) &&
+        isBoundedString(it.tuesday, 0, 100) &&
+        isBoundedString(it.fridayExtra, 0, 100) &&
+        isBoundedString(it.sports, 0, 100) &&
+        !(
+          it.monday != '' &&
+          it.monday == it.tuesday &&
+          it.fridayExtra == it.monday
+        );
+    }
+
+    function isValidAcademyConfig(data) {
+      return data.keys().hasAll(['bannerUrl', 'bannerCaption', 'academicTerm', 'visibility', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['bannerUrl', 'bannerCaption', 'academicTerm', 'visibility', 'updatedBy', 'updatedAt']) &&
+        isValidUrlOrEmpty(data.bannerUrl, 500) &&
+        isBoundedString(data.bannerCaption, 0, 160) &&
+        isBoundedString(data.academicTerm, 1, 60) &&
+        data.visibility == 'public' &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCharacter(data) {
+      return data.keys().hasAll([
+          'name', 'age', 'shape', 'height', 'sexuality', 'additionals',
+          'species', 'kinship', 'academyClass', 'room', 'destiny', 'backstory',
+          'playerName', 'playerPronouns', 'playerAge', 'playerAvailability',
+          'avatarUrl', 'mediaUrl', 'videoUrl', 'mediaType', 'itinerary', 'visibility',
+          'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'age', 'shape', 'height', 'sexuality', 'additionals',
+          'species', 'kinship', 'academyClass', 'room', 'destiny', 'backstory',
+          'playerName', 'playerPronouns', 'playerAge', 'playerAvailability',
+          'avatarUrl', 'mediaUrl', 'videoUrl', 'mediaType', 'itinerary', 'visibility',
+          'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.name, 1, 80) &&
+        isBoundedString(data.age, 0, 40) &&
+        isBoundedString(data.shape, 0, 120) &&
+        isBoundedString(data.height, 0, 40) &&
+        isBoundedString(data.sexuality, 0, 80) &&
+        isBoundedString(data.additionals, 0, 1500) &&
+        isBoundedString(data.species, 0, 80) &&
+        isBoundedString(data.kinship, 0, 200) &&
+        data.academyClass in ['SOLAR', 'GLOOM', 'FABBLE', 'MIRELING'] &&
+        isValidClassRoomPair(data.academyClass, data.room) &&
+        isBoundedString(data.destiny, 0, 600) &&
+        isBoundedString(data.backstory, 0, 4000) &&
+        isBoundedString(data.playerName, 1, 60) &&
+        isBoundedString(data.playerPronouns, 0, 40) &&
+        isBoundedString(data.playerAge, 0, 40) &&
+        isBoundedString(data.playerAvailability, 0, 240) &&
+        isValidUrlOrEmpty(data.avatarUrl, 500) &&
+        isValidUrlOrEmpty(data.mediaUrl, 500) &&
+        isValidUrlOrEmpty(data.videoUrl, 500) &&
+        data.mediaType in ['image', 'video', 'none'] &&
+        isValidItinerary(data.itinerary) &&
+        data.visibility in ['public', 'private'] &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['name', 'category', 'academyClass', 'daySlot', 'description', 'visibility', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'category', 'academyClass', 'daySlot', 'description', 'visibility', 'ownerId', 'createdAt', 'updatedAt']) &&
+        isBoundedString(data.name, 1, 100) &&
+        data.category in ['mandatory', 'elective', 'sport'] &&
+        data.academyClass in ['SOLAR', 'GLOOM', 'FABBLE', 'MIRELING', 'ALL'] &&
+        isBoundedString(data.daySlot, 0, 60) &&
+        isBoundedString(data.description, 0, 400) &&
+        data.visibility == 'public' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoomAdjustment(data, roomId) {
+      return data.keys().hasAll(['academyClass', 'extraCount', 'extraNames', 'visibility', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['academyClass', 'extraCount', 'extraNames', 'visibility', 'updatedBy', 'updatedAt']) &&
+        data.academyClass in ['SOLAR', 'GLOOM', 'FABBLE', 'MIRELING'] &&
+        isValidClassRoomPair(data.academyClass, roomId) &&
+        data.extraCount is number && data.extraCount >= 0 && data.extraCount <= 200 &&
+        data.extraNames is list && data.extraNames.size() <= 40 &&
+        (data.extraNames.size() == 0 || (data.extraNames[0] is string && data.extraNames[0].size() <= 60)) &&
+        data.visibility == 'public' &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    // Academy configuration (editable banner and academic term)
+    match /academyConfig/{configId} {
+      allow get: if isValidId(configId) && existing().visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isAdmin() && isValidId(configId) && isValidAcademyConfig(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(configId) && isValidAcademyConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['bannerUrl', 'bannerCaption', 'academicTerm', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // Character sheets (non-PII RPG sheets)
+    match /characters/{characterId} {
+      allow get: if isValidId(characterId) && (
+        existing().visibility == 'public' ||
+        isOwner(existing().ownerId) ||
+        isAdmin()
+      );
+      allow list: if resource.data.visibility == 'public' ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        isAdmin();
+      allow create: if isVerified() &&
+        isValidId(characterId) &&
+        isValidCharacter(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidCharacter(incoming()) &&
+        isValidId(characterId) &&
+        isVerified() &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'age', 'shape', 'height', 'sexuality', 'additionals',
+            'species', 'kinship', 'academyClass', 'room', 'destiny', 'backstory',
+            'playerName', 'playerPronouns', 'playerAge', 'playerAvailability',
+            'avatarUrl', 'mediaUrl', 'videoUrl', 'mediaType', 'itinerary', 'visibility', 'updatedAt'
+          ])) ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'age', 'shape', 'height', 'sexuality', 'additionals',
+            'species', 'kinship', 'academyClass', 'room', 'destiny', 'backstory',
+            'playerName', 'playerPronouns', 'playerAge', 'playerAvailability',
+            'avatarUrl', 'mediaUrl', 'videoUrl', 'mediaType', 'itinerary', 'visibility', 'updatedAt'
+          ]))
+        );
+      allow delete: if isVerified() && isValidId(characterId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Courses catalog (editable by admin)
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId) && existing().visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isAdmin() &&
+        isValidId(courseId) &&
+        isValidCourse(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidCourse(incoming()) &&
+        isValidId(courseId) &&
+        isAdmin() &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'academyClass', 'daySlot', 'description', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    // Manual classroom seat adjustments for pie charts
+    match /roomAdjustments/{roomId} {
+      allow get: if isValidId(roomId) && existing().visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isAdmin() && isValidId(roomId) && isValidRoomAdjustment(incoming(), roomId) && incoming().updatedAt == request.time;
+      allow update: if isValidRoomAdjustment(incoming(), roomId) &&
+        isValidId(roomId) &&
+        isAdmin() &&
+        incoming().academyClass == existing().academyClass &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['extraCount', 'extraNames', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(roomId);
+    }
+
+    // Admins registry (read-only from client; managed in Firebase console)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

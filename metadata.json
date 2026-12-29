@@ -1,0 +1,6 @@
+{
+  "name": "Celestial Jeju Academy",
+  "description": "Plataforma interativa em estilo Art Nouveau para gerenciamento de fichas de RPG, salas por classe e itinerários da Celestial Jeju Academy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

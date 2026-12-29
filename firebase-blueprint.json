@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "AcademyConfig": {
+      "title": "AcademyConfig",
+      "description": "Configuração pública da Celestial Jeju Academy (banner editável e período letivo).",
+      "type": "object",
+      "properties": {
+        "bannerUrl": { "type": "string", "maxLength": 500, "description": "URL HTTPS ou caminho local do banner." },
+        "bannerCaption": { "type": "string", "maxLength": 160, "description": "Subtítulo exibido sob o título principal." },
+        "academicTerm": { "type": "string", "maxLength": 60, "description": "Semestre ou ciclo atual da academia." },
+        "visibility": { "type": "string", "enum": ["public"], "description": "Escopo de visibilidade." },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bannerUrl", "bannerCaption", "academicTerm", "visibility", "updatedBy", "updatedAt"]
+    },
+    "Character": {
+      "title": "Character",
+      "description": "Ficha de personagem RPG da Celestial Jeju Academy com campos Personagem e Player - off.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "age": { "type": "string", "maxLength": 40 },
+        "shape": { "type": "string", "maxLength": 120 },
+        "height": { "type": "string", "maxLength": 40 },
+        "sexuality": { "type": "string", "maxLength": 80 },
+        "additionals": { "type": "string", "maxLength": 1500 },
+        "species": { "type": "string", "maxLength": 80 },
+        "kinship": { "type": "string", "maxLength": 200 },
+        "academyClass": { "type": "string", "enum": ["SOLAR", "GLOOM", "FABBLE", "MIRELING"] },
+        "room": { "type": "string", "enum": ["SA01", "SB01", "SC01", "GA02", "GB02", "GC02", "FA03", "FB03", "FC03", "MA04", "MB04", "MC04"] },
+        "destiny": { "type": "string", "maxLength": 600 },
+        "backstory": { "type": "string", "maxLength": 4000 },
+        "playerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "playerPronouns": { "type": "string", "maxLength": 40 },
+        "playerAge": { "type": "string", "maxLength": 40 },
+        "playerAvailability": { "type": "string", "maxLength": 240 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "mediaUrl": { "type": "string", "maxLength": 500 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "mediaType": { "type": "string", "enum": ["image", "video", "none"] },
+        "itinerary": { "type": "object", "description": "Horários: mandatory, monday, tuesday, fridayExtra, sports." },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "age",
+        "shape",
+        "height",
+        "sexuality",
+        "additionals",
+        "species",
+        "kinship",
+        "academyClass",
+        "room",
+        "destiny",
+        "backstory",
+        "playerName",
+        "playerPronouns",
+        "playerAge",
+        "playerAvailability",
+        "avatarUrl",
+        "mediaUrl",
+        "videoUrl",
+        "mediaType",
+        "itinerary",
+        "visibility",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Disciplina do catálogo de itinerários da academia.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["mandatory", "elective", "sport"] },
+        "academyClass": { "type": "string", "enum": ["SOLAR", "GLOOM", "FABBLE", "MIRELING", "ALL"] },
+        "daySlot": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 400 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "academyClass", "daySlot", "description", "visibility", "ownerId", "createdAt", "updatedAt"]
+    },
+    "RoomAdjustment": {
+      "title": "RoomAdjustment",
+      "description": "Ajustes manuais de alunos sem ficha para cada sala nos gráficos de pizza.",
+      "type": "object",
+      "properties": {
+        "academyClass": { "type": "string", "enum": ["SOLAR", "GLOOM", "FABBLE", "MIRELING"] },
+        "extraCount": { "type": "number", "description": "Quantidade adicional de alunos/vagas entre 0 e 200." },
+        "extraNames": { "type": "array", "description": "Lista opcional de nomes rápidos sem ficha (máximo 40)." },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["academyClass", "extraCount", "extraNames", "visibility", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/academyConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AcademyConfig" },
+      "description": "Configuração pública da Celestial Jeju Academy."
+    },
+    "/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/Character" },
+      "description": "Fichas públicas ou privadas de personagens dos jogadores."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Catálogo de disciplinas obrigatórias, frentes livres e esportes."
+    },
+    "/roomAdjustments/{roomId}": {
+      "schema": { "$ref": "#/entities/RoomAdjustment" },
+      "description": "Ajustes manuais de alunos/vagas por sala para os gráficos de pizza editáveis."
+    }
+  }
+}
