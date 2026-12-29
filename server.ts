@@ -458,6 +458,7 @@ let cloudSyncTimer: NodeJS.Timeout | null = null;
 let lastCloudBackupAt = '';
 
 function tryInitCloudBackup(): void {
+  return;
   try {
     const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
     if (!fs.existsSync(cfgPath)) return;
